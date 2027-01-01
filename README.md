@@ -1,89 +1,106 @@
-# Lecture 01 Practical Lab: Architecting Latency Hiding
-**Chủ đề:** *The Illusion of One — Offloading Input Validation in a Client-Server Split Architecture*  
-**Stack:** Pure Node.js (`http`) + Vanilla Web (`HTML / CSS / JavaScript + Fetch HTTP`) — không dùng thư viện ngoài, thuật toán đơn giản, trực quan.
+# BÀI TẬP THỰC HÀNH CHƯƠNG 1: ARCHITECTING LATENCY HIDING
+
+## 1. Thông tin Chung
+
+- **Trường / Khoa:** Khoa Công nghệ Thông tin 2, Học viện Công nghệ Bưu chính Viễn thông - Phân viện Thành phố Hồ Chí Minh
+- **Học phần:** INT1405 Hệ thống Phân tán
+- **Sinh viên thực hiện:** NGUYỄN NHỰT QUỲNH
+- **Mã sinh viên:** N23DCCN050
+- **Gmail:** n23dccn050@student.ptithcm.edu.vn
 
 ---
 
-## 1. Hướng dẫn Chạy Bài Lab
+## 2. Mô tả Bài tập (Chương 1 — Lecture 01: *The Illusion of One*)
 
-Yêu cầu duy nhất: Máy đã cài **Node.js**.
+Bài tập thực hành thuộc **Chương 1** (*An Overview of Distributed Systems: Principles, Architectures, and Paradigms* — dựa trên giáo trình Tanenbaum & van Steen, Chương 1 & 2).
 
+### Đề bài & Yêu cầu Kỹ thuật
+- **Chủ đề bài Lab:** *Practical Lab: Architecting Latency Hiding*
+- **Sứ mệnh (The Mission):** Thiết kế và cài đặt kiến trúc phân tách Client-Server (*Client-Server Split Layout*) nhằm chủ động che giấu độ trễ mạng diện rộng (WAN latency), duy trì trải nghiệm hệ thống thống nhất (*The Illusion of One*).
+- **Ngôn ngữ / Công nghệ (Language / Stack):** Architecture / Web (`JavaScript + HTTP` — sử dụng Node.js `http` thuần và HTML/CSS/JS thuần, không phụ thuộc thư viện ngoài).
+- **Nhiệm vụ kỹ thuật cốt lõi (Architecture & Core Technical Task):** Thiết kế kiến trúc phân tách Client-Server, đẩy khâu kiểm tra định dạng dữ liệu đầu vào (*Input Validation*) về phía Client để che giấu độ trễ mạng WAN, đồng thời giữ lớp kiểm tra thẩm quyền (*Authoritative Checks & Re-validation*) tại Server.
+
+### Các nhiệm vụ thành phần (Lab Tasks)
+1. **Task 1 — Traditional Network (High Latency):** Xây dựng biểu mẫu đăng ký kiểm tra hoàn toàn phía Server. Quan sát hình phạt độ trễ vòng lặp mạng (*Round-Trip Latency Penalty*) khi gửi dữ liệu sai định dạng qua mạng WAN.
+2. **Task 2 — Latency Hiding (Local Validation):** Chuyển mã kiểm tra định dạng (JavaScript) xuống chạy cục bộ tại trình duyệt Client trước khi truyền qua mạng để phản hồi tức thì (*Instant Local Feedback* — `0 RTT`).
+3. **Task 3 — Performance Delta & Deutsch's 8 False Assumptions:** Đo đạc và so sánh độ chênh lệch thời gian phản hồi (*Performance Delta*) giữa hai chế độ; chỉ rõ các giả định sai lầm trong *8 False Assumptions* của Peter Deutsch được giảm thiểu nhờ kiến trúc này.
+
+### Tiêu chí Đánh giá (Grading Rubric)
+- **Architecture & Latency-Hiding Rationale (40%):** Giải trình rõ lý do kiểm tra phía Client nhằm giảm thiểu các vòng truyền đồng bộ (synchronous RTTs) qua mạng WAN.
+- **Client-Server Split & Interface Design (35%):** Phân định rõ ranh giới giữa kiểm tra cú pháp tại Client và kiểm tra thẩm quyền tại Server thông qua giao diện HTTP JSON API rõ ràng.
+- **Edge-Case & Security Considerations (25%):** Thực hiện kiểm tra lại dữ liệu tại Server (*Server-side Re-validation*) để ngăn chặn hành vi can thiệp/giả mạo từ phía Client (*Client Tampering*) và xử lý các trường hợp biên.
+
+---
+
+## 3. Các bước Cài đặt và Thực thi Chương trình
+
+### Yêu cầu môi trường
+- Máy tính đã cài đặt **Node.js** (phiên bản 14 trở lên). Kiểm tra bằng lệnh:
+  ```powershell
+  node -v
+  ```
+- Chương trình sử dụng hoàn toàn thư viện chuẩn `http`, `fs`, `path` của Node.js nên **không cần** chạy `npm install`.
+
+### Bước 1: Tải mã nguồn về máy
+```powershell
+git clone https://github.com/QuynhPTIT/Lab_lec01.git
+cd Lab_lec01
+```
+
+### Bước 2: Khởi chạy HTTP Server
+Tại thư mục gốc của dự án (`Lab_lec01`), chạy lệnh:
 ```powershell
 node server.js
 ```
+Terminal sẽ hiển thị thông báo máy chủ đang lắng nghe tại cổng `3000`:
+```text
+Lab 01 - Latency Hiding Server đang chạy tại: http://localhost:3000
+```
 
-Mở trình duyệt truy cập: `http://localhost:3000`
-
-### Cấu trúc thư mục
-- `server.js`: HTTP Server giả lập độ trễ mạng WAN, thực hiện **Authoritative Re-validation** (kiểm tra lại định dạng chống giả mạo) và **State Check** (kiểm tra trùng `username` / `email` trong CSDL tập trung).
-- `public/index.html`: Giao diện chuyển đổi trực tiếp giữa **Task 1 (Traditional Server-Only)** và **Task 2 (Latency Hiding)**, bảng đo **Task 3 (Performance Delta)** và nút kiểm thử bảo mật **Bypass Client JS**.
-- `public/client.js`: Mã JavaScript được ship xuống trình duyệt để kiểm tra định dạng cục bộ (`validateLocally`) và đo thời gian phản hồi bằng `performance.now()`.
-- `public/style.css`: Giao diện trực quan phân biệt rõ phản hồi cục bộ (`0 RTT`) và phản hồi qua mạng WAN (`1 RTT`).
-
----
-
-## 2. Giải trình Thiết kế theo Tiêu chí Chấm điểm (Grading Rubric)
-
-### A. Architecture & Latency-Hiding Rationale (40%)
-1. **Giới hạn vật lý của tính trong suốt (Physical Limits of Transparency - Slide 6):**
-   - Tín hiệu truyền qua mạng diện rộng (WAN) bị giới hạn bởi tốc độ ánh sáng và độ trễ định tuyến qua nhiều hop (ví dụ San Francisco ↔ Amsterdam mất tối thiểu ~35ms vật lý và hàng trăm ms ở tầng ứng dụng HTTP/TCP).
-   - Trong kiến trúc **Traditional Thin-Client (Task 1)**, mỗi lần người dùng nhập sai định dạng (quên `@` trong email, mật khẩu quá ngắn) đều phát sinh một lời gọi HTTP đồng bộ (synchronous Round-Trip Time - RTT) lên Server rồi mới nhận thông báo lỗi:
-     $$T_{\text{Task 1}} \approx \text{RTT}_{\text{WAN}} + T_{\text{server}} \quad (\approx 600\text{ ms})$$
-   - Độ trễ này phá vỡ **"Ảo ảnh về một hệ thống duy nhất" (*The Illusion of One*)**.
-
-2. **Kỹ thuật Che giấu Độ trễ (Technique 1: Latency Hiding - Slide 10 & Slide 21):**
-   - Bằng cách chuyển mã kiểm tra định dạng (JavaScript) từ Server xuống chạy trực tiếp tại trình duyệt của Client (**Task 2**), các lỗi cú pháp được phát hiện ngay trong bộ nhớ cục bộ:
-     $$T_{\text{Task 2 (invalid)}} = T_{\text{local JS}} < 1\text{ ms} \quad (0\text{ WAN RTT})$$
-   - **Performance Delta (Task 3):** Tiết kiệm $\Delta T \approx \text{RTT}_{\text{WAN}}$ (nhanh hơn hàng trăm đến hàng nghìn lần cho mọi thao tác nhập sai), đồng thời giải phóng tải cho **Bottleneck Server** tập trung (Slide 8).
-
-3. **Đối chiếu 8 Giả định sai lầm của Peter Deutsch (Slide 9 - Task 3):**
-   - **Giả định #5 (*Latency is zero*):** Giả định chính được giảm thiểu — thừa nhận độ trễ WAN khác 0 nên tránh gọi mạng đồng bộ cho các kiểm tra cú pháp thuần túy.
-   - **Giả định #6 (*Bandwidth is infinite*) & #7 (*Transport cost is zero*):** Loại bỏ các gói tin HTTP rác ngay tại biên Client, tiết kiệm băng thông và tài nguyên xử lý trên Server.
-   - **Giả định #1 (*The network is reliable*):** Khi bắt buộc gọi qua WAN, Client cài đặt `AbortController` (timeout 5s) và bắt lỗi mạng rõ ràng.
-   - **Giả định #2 (*The network is secure*):** Giải thích tại sao không bao giờ được bỏ kiểm tra phía Server (xem mục C).
-
----
-
-### B. Client-Server Split & Interface Design (35%)
-
-Ranh giới phân tách trách nhiệm (Separation of Concerns) giữa Client và Server được định nghĩa rõ ràng:
-
-| Thành phần | Loại kiểm tra | Quy tắc cụ thể | Cần dữ liệu toàn cục? | Mục đích chính |
-| :--- | :--- | :--- | :---: | :--- |
-| **Client (`client.js`)** | Kiểm tra cú pháp / định dạng (*Syntactic Validation*) | Độ dài `username` (4–20), ký tự `[a-zA-Z0-9_]`, regex `email`, độ dài `password >= 6`, `16 <= age <= 100`. | **Không** | **UX & Latency Hiding:** Phản hồi tức thì `< 1ms`, giảm số RTT thừa. |
-| **Server (`server.js`)** | Kiểm tra lại định dạng + Kiểm tra thẩm quyền (*Authoritative Check*) | 1. Chạy lại toàn bộ quy tắc định dạng.<br>2. Kiểm tra trùng `username` & `email` trong `registeredUsers`. | **Có** | **Security & Data Integrity:** Chống giả mạo và đảm bảo tính nhất quán dữ liệu. |
-
-#### Giao diện API (HTTP JSON Interface Contract)
-- **Endpoint:** `POST /api/register`
-- **Request Body:**
-  ```json
-  {
-    "username": "student_101",
-    "email": "student_101@ict.edu.vn",
-    "password": "DistSys2027",
-    "age": 21,
-    "simulatedWanMs": 600
-  }
-  ```
-- **Response Codes rõ nghĩa:**
-  - `201 Created` (`stage: "SERVER_COMMITTED"`): Hợp lệ hoàn toàn, đã lưu tài khoản.
-  - `400 Bad Request` (`stage: "SERVER_FORMAT_VALIDATION"`): Sai định dạng đầu vào hoặc JSON lỗi.
-  - `409 Conflict` (`stage: "SERVER_STATE_CONFLICT"`): Đúng định dạng nhưng trùng `username` hoặc `email` trên Server.
-  - `413 Payload Too Large` (`stage: "SERVER_SECURITY"`): Gói tin vượt quá `10KB`.
-
----
-
-### C. Edge-Case & Security Considerations (25%)
-
-1. **Chống Client Tampering / Bypass JavaScript (Server Re-validation):**
-   - Client nằm ngoài vùng tin cậy của quản trị viên hệ thống (Slide 8 & 9: *Administrative scale* & *The network is not secure*). Người dùng có thể mở DevTools sửa hàm `validateLocally()`, tắt JS, hoặc gửi thẳng gói tin bằng `curl`:
+### Bước 3: Truy cập và Thực nghiệm trên Trình duyệt
+1. Mở trình duyệt Web và truy cập địa chỉ: `http://localhost:3000`
+2. **Thử nghiệm chế độ "Kiểm tra tại Client" (Latency Hiding):**
+   - Nhập dữ liệu sai định dạng (ví dụ để trống hoặc nhập username dưới 4 ký tự, email thiếu `@`, mật khẩu dưới 6 ký tự, tuổi ngoài khoảng `16 - 100`) và bấm **Đăng ký**.
+   - Quan sát thông báo lỗi trả về tức thì (`< 1 ms`, tốn `0 RTT` mạng).
+3. **Thử nghiệm chế độ "Kiểm tra tại Server" (Traditional Network):**
+   - Chọn **Kiểm tra tại Server**, điều chỉnh thanh trượt **Độ trễ mạng** (ví dụ `550 ms` – `600 ms`), nhập dữ liệu sai định dạng và bấm **Đăng ký**.
+   - Quan sát thời gian chờ phản hồi mất trọn 1 vòng mạng WAN (`~550 - 610 ms`, tốn `1 RTT`) và đối chiếu độ chênh lệch trong bảng **Lịch sử phản hồi**.
+4. **Thử nghiệm kiểm tra trạng thái trên Server & Đăng ký thành công:**
+   - Nhập thông tin đúng định dạng nhưng dùng tên đăng nhập đã tồn tại (`admin` hoặc `student01`) -> Server trả về lỗi trùng tài khoản (`HTTP 409 Conflict`).
+   - Nhập thông tin hợp lệ mới hoàn toàn -> Đăng ký thành công (`HTTP 201 Created`).
+5. **Thử nghiệm Bảo mật chống Bypass Client JS (bằng `curl`):**
+   - Mở một cửa sổ terminal khác và gửi trực tiếp gói tin sai định dạng thẳng lên API Server (bỏ qua trình duyệt):
      ```powershell
-     curl.exe -X POST http://localhost:3000/api/register -H "Content-Type: application/json" -d "{\"username\":\"x!\",\"email\":\"bad\",\"password\":\"1\",\"age\":-5}"
+     curl.exe -X POST http://localhost:3000/api/register -H "Content-Type: application/json" -d "{\"username\":\"x!\",\"email\":\"bad\",\"password\":\"12\",\"age\":-5}"
      ```
-   - `server.js` thực hiện hàm `validateInputOnServer()` độc lập trên mọi request, trả về `HTTP 400` ngay cả khi Client đã bị can thiệp.
+   - Server tự động kiểm tra lại (*Re-validation*) và từ chối với mã `HTTP 400 Bad Request`.
 
-2. **Các trường hợp biên (Edge Cases) đã xử lý:**
-   - **Chuẩn hóa khoảng trắng & chữ hoa/thường:** `trim()` khoảng trắng thừa; so sánh trùng lặp `username`/`email` không phân biệt hoa thường (`ADMIN` và `admin` bị chặn trùng).
-   - **Kiểu dữ liệu bất thường / Malformed JSON:** Kiểm tra `typeof`, `Number.isInteger()`, bọc `JSON.parse` trong `try/catch` để Server không bao giờ bị crash.
-   - **Giới hạn kích thước Payload (`10KB`):** Ngắt kết nối sớm nếu kẻ tấn công bơm body quá lớn.
-   - **Chống XSS & Path Traversal:** Escape ký tự HTML trước khi hiển thị lỗi trên Client; chuẩn hóa đường dẫn tĩnh trên Server.
+---
+
+## 4. Ảnh chụp Màn hình Chương trình Đã chạy
+
+![Ảnh chụp màn hình chương trình](./screenshots/demo.png)
+
+---
+
+## 5. Cấu trúc Thư mục & Phân tích Kiến trúc
+
+```text
+Lab_lec01/
+├── server.js            # HTTP Server: Giả lập độ trễ WAN, Re-validation & kiểm tra trùng DB
+├── public/
+│   ├── index.html       # Giao diện biểu mẫu đăng ký & bảng đo thời gian phản hồi
+│   ├── client.js        # Logic kiểm tra định dạng cục bộ tại Client & đo hiệu năng
+│   └── style.css        # Định dạng giao diện người dùng
+├── screenshots/
+│   └── demo.png         # Ảnh chụp màn hình kết quả chạy thực tế
+└── README.md            # Tài liệu mô tả bài tập và hướng dẫn cài đặt/thực thi
+```
+
+### Tóm tắt Giải pháp Kỹ thuật
+1. **Ranh giới phân tách Client - Server:**
+   - **Client (`public/client.js`):** Thực hiện kiểm tra cú pháp không trạng thái (*Stateless Syntactic Validation*: độ dài và ký tự `username`, định dạng `email`, độ dài `password`, miền giá trị số nguyên của `age`). Giúp chặn lỗi tức thì dưới `1 ms` mà không phát sinh lưu lượng mạng WAN.
+   - **Server (`server.js`):** Đóng vai trò nguồn chân lý duy nhất (*Single Source of Truth*), thực hiện (1) kiểm tra lại toàn bộ định dạng để chống giả mạo gói tin HTTP và (2) kiểm tra xung đột trạng thái toàn cục (`username` / `email` đã tồn tại trong danh sách người dùng).
+2. **Đối chiếu 8 Giả định sai lầm của Peter Deutsch:**
+   - Giảm thiểu trực tiếp giả định **#5 (*Latency is zero*)**, **#6 (*Bandwidth is infinite*)**, và **#7 (*Transport cost is zero*)** nhờ loại bỏ các RTT đồng bộ dư thừa khi người dùng nhập sai.
+   - Tuân thủ thực tế rằng **#2 (*The network is secure*)** và **#1 (*The network is reliable*)** là sai lầm bằng cách kiểm tra lại 100% dữ liệu trên Server, giới hạn kích thước gói tin (`10KB`) và cài đặt cơ chế `AbortController` timeout khi gọi mạng.
