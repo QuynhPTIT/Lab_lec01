@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Đăng ký Tài khoản</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <div class="grid-two">
+      <!-- Form Đăng ký -->
+      <section class="card">
+        <h1>Đăng ký Tài khoản</h1>
+
+        <form id="registerForm" novalidate>
+          <div class="form-group">
+            <label for="username">Tên đăng nhập</label>
+            <input type="text" id="username" placeholder="Từ 4-20 ký tự (chữ, số, _)" autocomplete="off" />
+          </div>
+
+          <div class="form-group">
+            <label for="email">Email</label>
+            <input type="email" id="email" placeholder="ten@example.com" autocomplete="off" />
+          </div>
+
+          <div class="form-group">
+            <label for="password">Mật khẩu</label>
+            <input type="password" id="password" placeholder="Tối thiểu 6 ký tự" />
+          </div>
+
+          <div class="form-group">
+            <label for="age">Tuổi</label>
+            <input type="number" id="age" placeholder="16 - 100" />
+          </div>
+
+          <button type="submit" id="submitBtn" class="btn-primary btn-full">Đăng ký</button>
+        </form>
+
+        <div id="feedbackBox" class="feedback hidden"></div>
+      </section>
+
+      <!-- Bảng điều khiển mô phỏng & Đo thời gian phản hồi -->
+      <section class="card">
+        <h2>Thiết lập &amp; Thời gian phản hồi</h2>
+
+        <div class="mode-selector">
+          <label class="mode-option">
+            <input type="radio" name="archMode" value="traditional" />
+            <div class="mode-box">
+              <strong>Kiểm tra tại Server</strong>
+            </div>
+          </label>
+
+          <label class="mode-option">
+            <input type="radio" name="archMode" value="latency-hiding" checked />
+            <div class="mode-box">
+              <strong>Kiểm tra tại Client</strong>
+            </div>
+          </label>
+        </div>
+
+        <div class="wan-control">
+          <div class="wan-label">
+            <span>Độ trễ mạng</span>
+            <strong id="wanValueDisplay">600 ms</strong>
+          </div>
+          <input type="range" id="wanSlider" min="0" max="1500" step="50" value="600" />
+        </div>
+
+        <div class="stats-bar">
+          <div class="stat-item">
+            <span>TB tại Server</span>
+            <strong id="avgServer">-- ms</strong>
+          </div>
+          <div class="stat-item">
+            <span>TB tại Client</span>
+            <strong id="avgClient">-- ms</strong>
+          </div>
+          <div class="stat-item highlight">
+            <span>Chênh lệch</span>
+            <strong id="deltaSaved">-- ms</strong>
+          </div>
+        </div>
+
+        <div class="table-header">
+          <h3>Lịch sử phản hồi</h3>
+          <button type="button" id="clearMetricsBtn" class="btn-link">Xóa</button>
+        </div>
+
+        <div class="table-wrap">
+          <table class="metrics-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Nơi xử lý</th>
+                <th>RTT</th>
+                <th>Thời gian</th>
+                <th>Kết quả</th>
+              </tr>
+            </thead>
+            <tbody id="metricsBody">
+              <tr id="emptyRow">
+                <td colspan="5" class="empty-cell">Chưa có dữ liệu</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="client.js"></script>
+</body>
+</html>
